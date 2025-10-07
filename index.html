@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eldesiz Toplama Alıştırması</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --grid-color: #e0e0e0;
+            --text-color: #2c3e50;
+            --correct-color: #2ecc71;
+            --incorrect-color: #e74c3c;
+            --blue-border: #3498db;
+            --orange-border: #f39c12;
+            --green-border: #27ae60;
+            --star-color: #f1c40f;
+        }
+
+        /* Temel Sayfa Stilleri */
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+            box-sizing: border-box;
+            color: var(--text-color);
+            -webkit-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        /* Ana Oyun Alanı - Matematik Defteri Stili */
+        .quiz-container {
+            width: 100%;
+            max-width: 420px;
+            padding: 20px;
+            box-sizing: border-box;
+            text-align: center;
+            background-color: var(--bg-color);
+            background-image:
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 30px 30px;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            color: var(--text-color);
+        }
+
+        /* Üst Bilgi */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            padding: 0 10px;
+        }
+
+        #lives {
+            font-size: 2rem;
+        }
+
+        #lives .heart {
+            display: inline-block;
+            transition: opacity 0.5s, transform 0.5s;
+        }
+
+        #lives .heart.lost {
+            opacity: 0.2;
+            transform: scale(0.8);
+        }
+
+        /* Toplama İşlemi Alanı */
+        .problem-container {
+            padding: 20px;
+            border-radius: 10px;
+            margin: 30px 0;
+        }
+
+        .problem {
+            font-size: clamp(4rem, 15vw, 5rem);
+            font-weight: 700;
+            line-height: 1.2;
+            letter-spacing: 5px;
+            position: relative;
+            display: inline-block;
+            padding-right: 30px;
+        }
+
+        .problem span { display: block; }
+        .problem .plus {
+            position: absolute;
+            left: -50px;
+            top: 50%;
+            transform: translateY(-90%);
+            font-size: clamp(3rem, 12vw, 4rem);
+        }
+        .problem .line {
+            border-bottom: 4px solid var(--text-color);
+            margin-top: 10px;
+        }
+
+        /* Seçenek Butonları */
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .option-btn {
+            background-color: #fff;
+            border: 3px solid;
+            border-radius: 12px;
+            padding: 15px 10px;
+            font-size: clamp(1.5rem, 8vw, 2rem);
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .option-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 6px 10px rgba(0,0,0,0.15);
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        #option1 { border-color: var(--blue-border); color: var(--blue-border); }
+        #option2 { border-color: var(--orange-border); color: var(--orange-border); }
+        #option3 { border-color: var(--green-border); color: var(--green-border); }
+        
+        /* Geri Bildirim Ekranı */
+        .feedback {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 4rem;
+            font-weight: 700;
+            color: white;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+            z-index: 1000;
+            text-transform: uppercase;
+        }
+        
+        .feedback.show { opacity: 1; visibility: visible; }
+        .feedback.correct { text-shadow: 0 0 15px var(--correct-color); }
+        .feedback.incorrect { text-shadow: 0 0 15px var(--incorrect-color); }
+        
+        /* Oyun Bitti Ekranı */
+        .game-over {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 420px;
+            box-sizing: border-box;
+        }
+
+        .game-over h2 {
+            font-size: clamp(2rem, 10vw, 2.5rem);
+            margin-bottom: 10px;
+        }
+
+        .stars-container {
+            font-size: clamp(2.5rem, 12vw, 3rem);
+            margin: 15px 0;
+            color: #dcdcdc; /* Boş yıldız rengi */
+        }
+        
+        .star {
+            display: inline-block;
+            transition: color 0.4s ease-in-out, transform 0.4s ease-in-out;
+            transform: scale(0);
+        }
+
+        .star.earned {
+            color: var(--star-color);
+            transform: scale(1);
+        }
+        
+        .game-over p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+        }
+
+        #restart-btn {
+            background-color: var(--blue-border);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 15px 30px;
+            font-size: 1.5rem;
+            font-family: 'Quicksand', sans-serif;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+
+        #restart-btn:hover {
+            background-color: #2980b9;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Ana Oyun Arayüzü -->
+    <div class="quiz-container" id="quiz-container">
+        <div class="header">
+            <div id="lives">
+                <span class="heart">❤️</span><span class="heart">❤️</span><span class="heart">❤️</span><span class="heart">❤️</span>
+            </div>
+            <div id="question-counter">Soru 1/12</div>
+        </div>
+
+        <div class="problem-container">
+            <div class="problem">
+                <span class="plus">+</span>
+                <span id="num1"></span>
+                <span id="num2"></span>
+                <div class="line"></div>
+            </div>
+        </div>
+
+        <div class="options-grid">
+            <button class="option-btn" id="option1"></button>
+            <button class="option-btn" id="option2"></button>
+            <button class="option-btn" id="option3"></button>
+        </div>
+    </div>
+
+    <!-- Oyun Bitti Arayüzü -->
+    <div class="game-over" id="game-over-screen">
+        <h2 id="final-message">Oyun Bitti!</h2>
+        <div class="stars-container" id="stars-container">
+            <span class="star">⭐</span>
+            <span class="star">⭐</span>
+            <span class="star">⭐</span>
+        </div>
+        <p id="final-score"></p>
+        <button id="restart-btn">Yeniden Başla</button>
+    </div>
+    
+    <div class="feedback" id="feedback"></div>
+    <audio id="correct-sound" src="https://actions.google.com/sounds/v1/positive/bell_toll_positive.ogg" preload="auto"></audio>
+    <audio id="incorrect-sound" src="https://actions.google.com/sounds/v1/emergency/beeper_emergency.ogg" preload="auto"></audio>
+
+    <script>
+        // HTML Elementleri
+        const num1El = document.getElementById('num1');
+        const num2El = document.getElementById('num2');
+        const options = [
+            document.getElementById('option1'),
+            document.getElementById('option2'),
+            document.getElementById('option3')
+        ];
+        const questionCounterEl = document.getElementById('question-counter');
+        const livesEl = document.getElementById('lives');
+        const feedbackEl = document.getElementById('feedback');
+        const correctSound = document.getElementById('correct-sound');
+        const incorrectSound = document.getElementById('incorrect-sound');
+        
+        // Ekran Elementleri
+        const quizContainer = document.getElementById('quiz-container');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalMessageEl = document.getElementById('final-message');
+        const finalScoreEl = document.getElementById('final-score');
+        const starsContainer = document.getElementById('stars-container');
+        const restartBtn = document.getElementById('restart-btn');
+
+        // Oyun Değişkenleri
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let lives = 4;
+        let score = 0;
+        const TOTAL_QUESTIONS = 12;
+
+        function generateNoCarryProblem() {
+            let num1, num2, sum;
+            do {
+                const h1 = Math.floor(Math.random() * 5) + 1;
+                const t1 = Math.floor(Math.random() * 9);
+                const o1 = Math.floor(Math.random() * 9);
+                const h2 = Math.floor(Math.random() * (9 - h1)) + 1;
+                const t2 = Math.floor(Math.random() * (9 - t1));
+                const o2 = Math.floor(Math.random() * (9 - o1));
+                num1 = h1 * 100 + t1 * 10 + o1;
+                num2 = h2 * 100 + t2 * 10 + o2;
+                sum = num1 + num2;
+            } while (sum >= 1000);
+            return { num1, num2, answer: sum };
+        }
+
+        function generateDistractors(correctAnswer) {
+            const distractors = new Set();
+            while (distractors.size < 2) {
+                const variation = Math.random() < 0.5 ? 10 : 1;
+                const sign = Math.random() < 0.5 ? 1 : -1;
+                let distractor = correctAnswer + (sign * variation * (Math.floor(Math.random() * 5) + 1));
+                if (distractor > 0 && distractor !== correctAnswer) {
+                    distractors.add(distractor);
+                }
+            }
+            return Array.from(distractors);
+        }
+
+        function startGame() {
+            questions = [];
+            for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+                const problem = generateNoCarryProblem();
+                const distractors = generateDistractors(problem.answer);
+                questions.push({ ...problem, options: shuffle([...distractors, problem.answer]) });
+            }
+            
+            currentQuestionIndex = 0;
+            lives = 4;
+            score = 0;
+            
+            quizContainer.style.display = 'block';
+            gameOverScreen.style.display = 'none';
+
+            starsContainer.querySelectorAll('.star').forEach(star => star.classList.remove('earned'));
+            
+            updateLivesDisplay();
+            displayQuestion();
+        }
+
+        function displayQuestion() {
+            if (currentQuestionIndex >= TOTAL_QUESTIONS) {
+                endGame();
+                return;
+            }
+            const q = questions[currentQuestionIndex];
+            num1El.textContent = q.num1;
+            num2El.textContent = q.num2;
+            questionCounterEl.textContent = `Soru ${currentQuestionIndex + 1}/${TOTAL_QUESTIONS}`;
+            options.forEach((btn, index) => {
+                btn.textContent = q.options[index];
+                btn.disabled = false;
+                btn.onclick = () => checkAnswer(q.options[index], q.answer);
+            });
+        }
+        
+        function checkAnswer(selected, correct) {
+            options.forEach(btn => btn.disabled = true);
+            if (selected === correct) {
+                score++;
+                showFeedback(true);
+                playSound(correctSound);
+            } else {
+                lives--;
+                updateLivesDisplay();
+                showFeedback(false);
+                playSound(incorrectSound);
+            }
+            setTimeout(() => {
+                if (lives === 0) {
+                    endGame();
+                } else {
+                    currentQuestionIndex++;
+                    displayQuestion();
+                }
+            }, 1500);
+        }
+
+        function playSound(sound) {
+            const playPromise = sound.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(() => console.log("Ses oynatılamadı."));
+            }
+        }
+
+        function updateLivesDisplay() {
+            const hearts = livesEl.querySelectorAll('.heart');
+            hearts.forEach((heart, index) => {
+                heart.classList.toggle('lost', index >= lives);
+            });
+        }
+        
+        function showFeedback(isCorrect) {
+            feedbackEl.textContent = isCorrect ? 'Doğru!' : 'Yanlış!';
+            feedbackEl.className = 'feedback show ' + (isCorrect ? 'correct' : 'incorrect');
+            setTimeout(() => { feedbackEl.className = 'feedback'; }, 1200);
+        }
+        
+        function endGame() {
+            quizContainer.style.display = 'none';
+            gameOverScreen.style.display = 'flex';
+            
+            // Sonuç mesajını ve skoru ayarla
+            finalScoreEl.textContent = `Toplam ${TOTAL_QUESTIONS} sorudan ${score} tanesini doğru bildin.`;
+            let starsToEarn = 0;
+            if (score >= 10) {
+                starsToEarn = 3;
+                finalMessageEl.textContent = "Harika İş!";
+            } else if (score >= 7) {
+                starsToEarn = 2;
+                finalMessageEl.textContent = "Çok İyi!";
+            } else if (score >= 4) {
+                starsToEarn = 1;
+                finalMessageEl.textContent = "İyi Gidiyorsun!";
+            } else {
+                finalMessageEl.textContent = "Tekrar Dene!";
+            }
+
+            // Yıldızları animasyonla göster
+            const stars = starsContainer.querySelectorAll('.star');
+            stars.forEach((star, index) => {
+                setTimeout(() => {
+                    if (index < starsToEarn) {
+                        star.classList.add('earned');
+                    }
+                }, (index + 1) * 300);
+            });
+        }
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        restartBtn.addEventListener('click', startGame);
+        startGame();
+    </script>
+</body>
+</html>
+
